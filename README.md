@@ -306,3 +306,7 @@ Do not claim benchmark improvements, large-model support, distributed training, 
 - Rajbhandari et al., [ZeRO](https://arxiv.org/abs/1910.02054).
 - Dao et al., [FlashAttention](https://arxiv.org/abs/2205.14135).
 - [Transformers gradient accumulation documentation](https://huggingface.co/docs/transformers/grad_accumulation).
+
+## License
+
+ForgeTune project code is available under the [Apache License 2.0](LICENSE). The original demonstration examples are dedicated under CC0-1.0 as stated in [DATA_CARD.md](DATA_CARD.md). Downloaded models, dependencies and other third-party materials remain subject to their own licenses; review them before use or redistribution.
