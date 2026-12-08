@@ -1,0 +1,7 @@
+﻿.deps/
+artifacts/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.cuda/
+.bnb/

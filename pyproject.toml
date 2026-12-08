@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=75,<76"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgetune"
+version = "0.1.0"
+description = "Auditable foundations for LLM post-training"
+requires-python = ">=3.11,<3.14"
+dependencies = []
+
+[project.optional-dependencies]
+train = ["torch==2.6.0", "transformers==4.49.0", "accelerate==1.4.0", "peft==0.14.0", "safetensors==0.5.3"]
+quantization = ["bitsandbytes==0.45.3"]
+test = ["pytest==8.3.5"]
+
+[project.scripts]
+forgetune = "forgetune.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

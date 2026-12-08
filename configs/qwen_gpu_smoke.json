@@ -1,0 +1,20 @@
+{
+  "backend": "transformers",
+  "require_cuda": true,
+  "model": "artifacts/models/qwen2.5-0.5b",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "dataset": "artifacts/demo",
+  "output": "artifacts/qwen-gpu-smoke",
+  "method": "lora",
+  "seed": 42,
+  "max_length": 64,
+  "batch_size": 1,
+  "accumulation": 1,
+  "learning_rate": 0.0002,
+  "lora_rank": 4,
+  "lora_alpha": 8,
+  "target_modules": ["q_proj", "v_proj"],
+  "max_steps": 1,
+  "save_steps": 1,
+  "eval_steps": 1
+}

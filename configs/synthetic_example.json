@@ -1,0 +1,10 @@
+﻿{
+  "model": "artifacts/models/qwen2.5-0.5b",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "seeds": "examples/synthetic_topics.json",
+  "output": "artifacts/synthetic/review.jsonl",
+  "seed": 42,
+  "max_new_tokens": 48,
+  "candidates": 2,
+  "device": "cpu"
+}
