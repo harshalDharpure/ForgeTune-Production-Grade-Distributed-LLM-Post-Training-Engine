@@ -1,6 +1,24 @@
-﻿# ForgeTune
+# ForgeTune
 
-**A reproducible LLM post-training prototype with data preparation, adapter training, checkpoint recovery and evaluation.**
+**An LLM post-training research prototype: from data curation to GPU adapter training and checkpoint recovery.**
+
+![Status: research prototype](https://img.shields.io/badge/status-research%20prototype-7c3aed)
+![Python: 3.11?3.13 declared](https://img.shields.io/badge/python-3.11%E2%80%933.13%20declared-3776ab?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-ee4c2c?logo=pytorch&logoColor=white)
+![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-2ea44f)
+
+[Quick start](#five-minute-cpu-demonstration) ? [Architecture](#architecture-and-repository-map) ? [Verification](#verified-results-and-limitations) ? [Roadmap](#roadmap-to-completion) ? [Interview guide](#interview-explanation)
+
+### Project at a glance
+
+| Engineering problem | What this prototype demonstrates |
+|---|---|
+| Build a traceable dataset | JSONL validation, group-aware splitting, optional near-duplicate screening and SHA-256 manifests |
+| Train with limited GPU memory | One-step LoRA, DoRA and QLoRA smoke tests using pretrained Qwen 0.5B on an RTX 3050 6 GB GPU |
+| Make updates and recovery inspectable | Token-normalized gradient accumulation, checkpoint validation and a fixed-budget resume comparison |
+| Evaluate honestly | Held-out loss for the demo and paired bootstrap tooling, with limitations and unverified work documented |
+
+**Evidence:** 17 CPU tests passed; a two-step GPU LoRA resume produced adapter tensors identical to the uninterrupted run. The GPU tests used four demo records and are integration checks, not evidence of model quality. [See test coverage and caveats](#verified-results-and-limitations).
 
 > **Project status:** This repository is a working research prototype, not the completed production-grade distributed platform suggested by its name. It supports single-device educational experiments and has undergone small CPU and GPU smoke tests. Distributed training, comprehensive benchmark evaluation and several other original requirements remain unfinished. Do not describe planned features as implemented results.
 
@@ -13,6 +31,7 @@
 - [Five-minute CPU demonstration](#five-minute-cpu-demonstration)
 - [GPU and pretrained Qwen smoke tests](#gpu-and-pretrained-qwen-smoke-tests)
 - [Data, contamination and synthetic generation](#data-contamination-and-synthetic-generation)
+- [How a training update works](#how-a-training-update-works)
 - [Configuration and outputs](#configuration-and-outputs)
 - [Training mathematics](#training-mathematics)
 - [Verified results and limitations](#verified-results-and-limitations)
@@ -47,15 +66,24 @@ Nothing runs automatically on installation. Every training configuration specifi
 
 ```mermaid
 flowchart LR
-    A[JSONL examples] --> B[Validate and filter]
-    B --> C[Exact and optional near deduplication]
+    A[JSONL examples] --> B[Validate, filter and track provenance]
+    B --> C[Exact and optional near-duplicate screening]
     C --> D[Group split and SHA-256 manifest]
     D --> E[TinyLM native trainer]
-    D --> F[Transformers and PEFT trainer]
+    D --> F[Transformers + PEFT trainer]
     E --> G[Checkpoint and validation/test loss]
-    F --> H[Trainer checkpoint and validation loss]
-    I[Local teacher] --> J[Unreviewed synthetic candidates]
+    F --> H[Adapter checkpoint and validation loss]
     D --> K[Benchmark overlap screening]
+    I[Local teacher model] --> J[Unreviewed synthetic candidates]
+    J -. Human review and verification required .-> A
+    classDef data fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef train fill:#ede9fe,stroke:#6d28d9,color:#3b0764
+    classDef result fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef review fill:#fef3c7,stroke:#b45309,color:#78350f
+    class A,B,C,D,K data
+    class E,F,I train
+    class G,H result
+    class J review
 ```
 
 ```text
@@ -164,6 +192,28 @@ forgetune generate --config configs/synthetic_example.json
 ```
 
 It writes candidate questions and answers with `review_status: unreviewed` and `verified_correct: false`. It does not prove correctness, run code safely, or approve examples for training. Review and independently verify outputs before use.
+
+## How a training update works
+
+The native single-process path accumulates summed losses across microbatches, then divides gradients by the total number of supervised shifted tokens before clipping and updating. This diagram describes the implemented TinyLM path; distributed normalization remains planned.
+
+```mermaid
+sequenceDiagram
+    participant D as Prepared data
+    participant T as TinyLM trainer
+    participant M as Model
+    participant O as Optimizer
+    D->>T: Microbatches with response labels
+    loop Each microbatch
+        T->>M: Forward pass with causal attention
+        M-->>T: Token logits
+        T->>M: Backpropagate summed valid-token loss
+    end
+    T->>T: Divide gradients by total supervised tokens
+    T->>O: Clip gradients and take one step
+    O-->>T: Updated parameters
+    T->>T: Save checkpoint and integrity hash
+```
 
 ## Configuration and outputs
 
